@@ -1,6 +1,6 @@
 # 图文教程：从 Obsidian 双链引用到 Word 交付
 
-> 本教程面向第一次使用 wikilink-zotword 的用户，覆盖安装、三种导出模式、修订对比与双语题注。完整功能清单见 [README](../README.md)。
+> 本教程面向第一次使用 wikilink-zotword 的用户，覆盖安装、三种导出模式、修订对比与双语题注。完整功能清单见 [README](../README.zh.md)。
 
 ## 推荐工作流：Zotero One + 本插件
 
@@ -118,6 +118,6 @@ Word 导出时，两行在同一题注段内上下排列（真实换行）。配
 
 ## 七、延伸
 
-- [README](../README.md)：完整设置项与 FAQ
+- [README](../README.zh.md)：完整设置项与 FAQ
 - [交叉引用示例](crossref-example.md)：图表 callout、公式标签完整示例
 - 插件源码与 issue：<https://github.com/chmzs/obsidian-wikilink-zotword>

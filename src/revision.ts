@@ -6,6 +6,29 @@ import * as path from "path";
 
 const execFileAsync = promisify(execFile);
 
+interface ElectronOpenDialogResult {
+  canceled: boolean;
+  filePaths: string[];
+}
+
+interface ElectronRemote {
+  dialog?: {
+    showOpenDialog(options: {
+      title: string;
+      defaultPath?: string;
+      filters: Array<{ name: string; extensions: string[] }>;
+      properties: string[];
+    }): Promise<ElectronOpenDialogResult>;
+  };
+  shell?: {
+    showItemInFolder(filePath: string): void;
+  };
+}
+
+interface ElectronRequireWindow extends Window {
+  require?: (moduleName: string) => unknown;
+}
+
 /**
  * PowerShell script: call Word COM CompareDocuments to produce a docx
  * with native track changes. Runs Word invisibly; always quits Word
@@ -94,12 +117,15 @@ export async function compareDocxWithWord(
  * Get Electron's remote module in the Obsidian desktop app, if available.
  * Newer Electron builds may not expose it — callers must handle null.
  */
-function getElectronRemote(): any | null {
+function getElectronRemote(): ElectronRemote | null {
   try {
-    if (typeof window !== "undefined" && (window as any).require) {
-      const electron = (window as any).require("electron");
-      return electron?.remote ?? null;
-    }
+    if (typeof window === "undefined") return null;
+    const requireFn = (window as ElectronRequireWindow).require;
+    if (typeof requireFn !== "function") return null;
+    const electron: unknown = requireFn("electron");
+    if (typeof electron !== "object" || electron === null) return null;
+    const remote = (electron as { remote?: ElectronRemote }).remote;
+    return remote ?? null;
   } catch {
     // fall through
   }
@@ -112,16 +138,17 @@ function getElectronRemote(): any | null {
  */
 export async function pickDocxFile(defaultPath?: string): Promise<string | null> {
   const remote = getElectronRemote();
-  if (remote?.dialog?.showOpenDialog) {
+  const dialog = remote?.dialog;
+  if (dialog) {
     try {
-      const res = await remote.dialog.showOpenDialog({
+      const res = await dialog.showOpenDialog({
         title: "选择用于比较的旧版 Word 文档",
         defaultPath: defaultPath || undefined,
         filters: [{ name: "Word 文档", extensions: ["docx"] }],
         properties: ["openFile"],
       });
-      if (res.canceled || !res.filePaths?.length) return null;
-      return res.filePaths[0];
+      if (res.canceled || !res.filePaths.length) return null;
+      return res.filePaths[0] ?? null;
     } catch {
       return null;
     }
@@ -134,9 +161,10 @@ export async function pickDocxFile(defaultPath?: string): Promise<string | null>
  */
 export function showItemInFolder(filePath: string): boolean {
   const remote = getElectronRemote();
-  if (remote?.shell?.showItemInFolder) {
+  const shell = remote?.shell;
+  if (shell) {
     try {
-      remote.shell.showItemInFolder(filePath);
+      shell.showItemInFolder(filePath);
       return true;
     } catch {
       // ignore

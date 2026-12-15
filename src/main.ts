@@ -1,4 +1,4 @@
-import { Notice, Plugin, TFile } from "obsidian";
+import { FileSystemAdapter, Notice, Plugin, TFile } from "obsidian";
 import { execFileSync, execSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -19,7 +19,6 @@ import {
   preprocessMarkdown,
   buildPandocArgs,
   exportToMarkdownFootnotes,
-  resolveCrossrefs,
 } from "./preprocessor";
 
 /**
@@ -27,6 +26,23 @@ import {
  */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function errorCode(error: unknown): string | undefined {
+  if (isRecord(error) && typeof error.code === "string") return error.code;
+  return undefined;
+}
+
+function errorStderr(error: unknown): string {
+  if (isRecord(error) && error.stderr !== undefined) {
+    if (typeof error.stderr === "string") return error.stderr;
+    if (error.stderr instanceof Buffer) return error.stderr.toString();
+  }
+  return errorMessage(error);
 }
 
 function stringSetting(value: unknown, fallback: string): string {
@@ -110,16 +126,14 @@ export default class ZoteroExportPlugin extends Plugin {
     });
 
     this.addSettingTab(new ZoteroExportSettingTab(this.app, this));
-    console.log("Zotero Citation Export plugin loaded");
   }
 
   onunload() {
     if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
-    console.log("Zotero Citation Export plugin unloaded");
   }
 
   async loadSettings() {
-    const saved = await this.loadData();
+    const saved: unknown = await this.loadData();
     const defaults = createDefaultSettings();
     const data = isRecord(saved) ? saved : {};
     const crossref = mergeCrossref(defaults.crossref, data.crossref);
@@ -206,9 +220,6 @@ export default class ZoteroExportPlugin extends Plugin {
       // 1. Read and extract citations
       const content = await this.app.vault.read(file);
       const citations = extractCitations(content);
-      console.log(`Found ${citations.length} citations`);
-
-      citations.forEach(c => console.log(`  ${c.fullMatch} → @${c.citekey}`));
 
       // 2. Preprocess markdown
       const preprocessed = preprocessMarkdown(content, this.settings.exportMode);
@@ -236,7 +247,6 @@ export default class ZoteroExportPlugin extends Plugin {
         crossrefOptions,
         crossrefFilterPath
       );
-      console.log("Running Pandoc:", this.settings.pandocPath, pandocArgs);
 
       try {
         execFileSync(this.settings.pandocPath, pandocArgs, {
@@ -244,7 +254,7 @@ export default class ZoteroExportPlugin extends Plugin {
           stdio: ["pipe", "pipe", "pipe"],
         });
       } catch (error) {
-        const stderr = error.stderr?.toString() || error.message;
+        const stderr = errorStderr(error);
         console.error("Pandoc failed:", stderr);
         new Notice(`❌ Pandoc 转换失败\n\n${this.summarizePandocError(stderr)}`);
         this.cleanup(tmpMd, tmpDocx, tempDir);
@@ -252,7 +262,7 @@ export default class ZoteroExportPlugin extends Plugin {
       }
 
       // 6. Copy to output
-      const vaultBase = (this.app.vault.adapter as any).basePath;
+      const vaultBase = this.getVaultBasePath();
       const parentPath = file.parent?.path;
       const outputDir = this.settings.outputDir
         || (parentPath ? path.join(vaultBase, parentPath) : vaultBase);
@@ -260,14 +270,16 @@ export default class ZoteroExportPlugin extends Plugin {
 
       try {
         fs.copyFileSync(tmpDocx, outputPath);
-      } catch (error: any) {
-        console.error("Copy failed:", error.message);
-        if (error.code === "EPERM" || error.code === "EBUSY") {
+      } catch (error: unknown) {
+        const message = errorMessage(error);
+        const code = errorCode(error);
+        console.error("Copy failed:", message);
+        if (code === "EPERM" || code === "EBUSY") {
           new Notice(`❌ 无法写入文件，同名 Word 被占用，请关闭后重试\n${outputPath}`);
-        } else if (error.code === "ENOENT") {
+        } else if (code === "ENOENT") {
           new Notice(`❌ 输出目录不存在\n${outputDir}`);
         } else {
-          new Notice(`❌ 写入文件失败: ${error.message}\n${outputPath}`);
+          new Notice(`❌ 写入文件失败: ${message}\n${outputPath}`);
         }
         this.cleanup(tmpMd, tmpDocx, tempDir);
         return null;
@@ -314,7 +326,7 @@ export default class ZoteroExportPlugin extends Plugin {
     if (!oldPath) return;
 
     const baseName = path.basename(file.path, ".md");
-    const vaultBase = (this.app.vault.adapter as any).basePath;
+    const vaultBase = this.getVaultBasePath();
     const outputDir = this.settings.outputDir
       || (file.parent?.path ? path.join(vaultBase, file.parent.path) : vaultBase);
     const plannedOutputPath = path.join(outputDir, `${baseName}.docx`);
@@ -339,10 +351,10 @@ export default class ZoteroExportPlugin extends Plugin {
     try {
       new Notice("⏳ 正在调用 Word 生成修订对比（可能需要十几秒）...");
       await compareDocxWithWord(oldPath, result.outputPath, comparePath);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Word compare failed:", error);
       new Notice(
-        `❌ Word 修订对比失败: ${error.message || error}\n\n` +
+        `❌ Word 修订对比失败: ${errorMessage(error)}\n\n` +
         `新导出的干净版仍在:\n${result.outputPath}`
       );
       return;
@@ -373,9 +385,6 @@ export default class ZoteroExportPlugin extends Plugin {
       // 1. Read and extract citations
       const content = await this.app.vault.read(file);
       const citations = extractCitations(content);
-      console.log(`Found ${citations.length} citations`);
-
-      citations.forEach(c => console.log(`  ${c.fullMatch} → @${c.citekey}`));
 
       if (citations.length > 0) {
         new Notice("📡 正在连接 Zotero 获取文献元数据...");
@@ -401,9 +410,10 @@ export default class ZoteroExportPlugin extends Plugin {
 
       try {
         await this.app.vault.adapter.write(outputPath, result);
-      } catch (error: any) {
-        console.error("Write failed:", error.message);
-        new Notice(`❌ 写入文件失败: ${error.message}\n${outputPath}`);
+      } catch (error: unknown) {
+        const message = errorMessage(error);
+        console.error("Write failed:", message);
+        new Notice(`❌ 写入文件失败: ${message}\n${outputPath}`);
         return;
       }
 
@@ -420,7 +430,7 @@ export default class ZoteroExportPlugin extends Plugin {
 
     } catch (error) {
       console.error("Export failed:", error);
-      new Notice(`❌ 导出失败: ${error.message}`);
+      new Notice(`❌ 导出失败: ${errorMessage(error)}`);
     }
   }
 
@@ -496,20 +506,33 @@ export default class ZoteroExportPlugin extends Plugin {
     }
   }
 
+  private getVaultBasePath(): string {
+    const adapter = this.app.vault.adapter;
+    if (adapter instanceof FileSystemAdapter) return adapter.getBasePath();
+    throw new Error("仅支持本地桌面 vault");
+  }
+
   /**
    * Find the appropriate Lua filter based on export mode.
    */
   private findLuaFilter(): string | undefined {
-    const pluginDir = (this.app.vault.adapter as any).basePath;
+    const vaultBase = this.getVaultBasePath();
     const isBbt = this.settings.exportMode === 'bbt';
     const filterName = isBbt ? 'zotero-bbt.lua' : 'zotero-lite.lua';
 
     // Primary: plugin's filters/ directory
-    const primary = path.join(pluginDir, ".obsidian", "plugins", "wikilink-zotword", "filters", filterName);
+    const primary = path.join(
+      vaultBase,
+      this.app.vault.configDir,
+      "plugins",
+      this.manifest.id,
+      "filters",
+      filterName
+    );
     if (fs.existsSync(primary)) return primary;
 
     // Fallback: vault root
-    const fallback = path.join(pluginDir, "filters", filterName);
+    const fallback = path.join(vaultBase, "filters", filterName);
     if (fs.existsSync(fallback)) return fallback;
 
     return undefined;

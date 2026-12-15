@@ -38,7 +38,7 @@ export class CompareDocModal extends Modal {
     this.inputEl.value = this.lastPath;
     this.inputEl.placeholder = "旧版 .docx 完整路径";
 
-    this.statusEl = settingRow.createEl("span", { cls: "wikilink-zotword-compare-status" });
+    this.statusEl = settingRow.createSpan({ cls: "wikilink-zotword-compare-status" });
     this.updateStatus();
 
     this.inputEl.addEventListener("input", () => this.updateStatus());
@@ -46,15 +46,17 @@ export class CompareDocModal extends Modal {
     const btnRow = this.contentEl.createDiv({ cls: "wikilink-zotword-compare-actions" });
 
     const pickBtn = btnRow.createEl("button", { text: "选择文件…" });
-    pickBtn.addEventListener("click", async () => {
-      const picked = await pickDocxFile(this.lastPath || undefined);
-      if (picked) {
-        this.inputEl.value = picked;
-        this.updateStatus();
-      }
+    pickBtn.addEventListener("click", () => {
+      void (async () => {
+        const picked = await pickDocxFile(this.lastPath || undefined);
+        if (picked) {
+          this.inputEl.value = picked;
+          this.updateStatus();
+        }
+      })();
     });
 
-    btnRow.createEl("span", { cls: "wikilink-zotword-compare-spacer" });
+    btnRow.createSpan({ cls: "wikilink-zotword-compare-spacer" });
 
     const cancelBtn = btnRow.createEl("button", { text: "取消" });
     cancelBtn.addEventListener("click", () => this.close());

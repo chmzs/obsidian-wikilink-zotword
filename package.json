@@ -1,7 +1,7 @@
 {
   "name": "obsidian-wikilink-zotword",
-  "version": "0.4.2",
-  "description": "Export Obsidian wikilinks to Word with Zotero citations via Pandoc",
+  "version": "0.4.3",
+  "description": "Export wikilinks to Word with live Zotero citations via Pandoc.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",

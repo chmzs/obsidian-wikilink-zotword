@@ -1,8 +1,22 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, PluginSettingTab, SettingDefinition, SettingDefinitionItem } from "obsidian";
 import type ZoteroExportPlugin from "./main";
 
 export type ExportMode = "bbt" | "lite";
 type StringCrossrefKey = Exclude<keyof CrossrefOptions, "autoSectionLabels" | "lang">;
+
+const STRING_CROSSREF_KEYS: readonly StringCrossrefKey[] = [
+  "figPrefix",
+  "tblPrefix",
+  "eqnPrefix",
+  "figureTitle",
+  "tableTitle",
+  "equationTitle",
+  "chapDelim",
+];
+
+function isStringCrossrefKey(value: string): value is StringCrossrefKey {
+  return (STRING_CROSSREF_KEYS as readonly string[]).includes(value);
+}
 
 export interface CrossrefOptions {
   figPrefix: string;
@@ -62,6 +76,52 @@ export function createDefaultSettings(): ZoteroExportSettings {
 
 export const DEFAULT_SETTINGS = createDefaultSettings();
 
+function textDefinition(
+  name: string,
+  key: string,
+  desc?: string,
+  placeholder?: string
+): SettingDefinition {
+  return {
+    name,
+    desc,
+    control: { type: "text", key, placeholder },
+  };
+}
+
+function crossrefColumnDefinitions(
+  prefix: "crossref" | "crossrefEn",
+  isEnglish: boolean
+): SettingDefinition[] {
+  const f = isEnglish ? 'Fig.' : '图';
+  const t = isEnglish ? 'Tab.' : '表';
+  const e = isEnglish ? 'Eq.' : '式';
+  const fTitle = isEnglish ? 'Figure' : '图';
+  const tTitle = isEnglish ? 'Table' : '表';
+  const eTitle = isEnglish ? 'Equation' : '式';
+
+  const prefixFields: [string, StringCrossrefKey, string][] = [
+    ['Figure prefix', 'figPrefix', f],
+    ['Table prefix', 'tblPrefix', t],
+    ['Equation prefix', 'eqnPrefix', e],
+  ];
+  const titleFields: [string, StringCrossrefKey, string][] = [
+    ['Figure title', 'figureTitle', fTitle],
+    ['Table title', 'tableTitle', tTitle],
+    ['Equation title', 'equationTitle', eTitle],
+  ];
+
+  return [
+    ...prefixFields.map(([label, key, placeholder]) =>
+      textDefinition(label, `${prefix}.${key}`, undefined, placeholder)
+    ),
+    ...titleFields.map(([label, key, placeholder]) =>
+      textDefinition(label, `${prefix}.${key}`, undefined, placeholder)
+    ),
+    textDefinition("Chapter delimiter", `${prefix}.chapDelim`, "章节分隔符", isEnglish ? '.' : '-'),
+  ];
+}
+
 export class ZoteroExportSettingTab extends PluginSettingTab {
   plugin: ZoteroExportPlugin;
 
@@ -70,215 +130,210 @@ export class ZoteroExportSettingTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
-  display(): void {
-    const { containerEl } = this;
-    containerEl.empty();
-    containerEl.addClass("wikilink-zotword-settings");
-
-    containerEl.createEl("h2", { text: "Wikilink to Zotero Word" });
-
-    containerEl.createEl("p", {
-      text: "将 Obsidian [[wikilink]] 文献引用导出为 Word 中的 Zotero 活引文。",
-    });
-
-    // --- Export ---
-    containerEl.createEl("h3", { text: "导出设置" });
-
-    new Setting(containerEl)
-      .setName("Export mode")
-      .setDesc("BBT: 依赖 Better BibTeX，活引文 + citekey 映射。Lite: 仅需 Zotero，直接用 8 位 itemKey。")
-      .addDropdown((dropdown) =>
-        dropdown
-          .addOption("bbt", "BBT (完整版)")
-          .addOption("lite", "Lite (无 BBT)")
-          .setValue(this.plugin.settings.exportMode)
-          .onChange(async (value: string) => {
-            this.plugin.settings.exportMode = value as ExportMode;
-            this.plugin.scheduleSave();
-            this.display();
-          })
-      );
-
-    // CSL style file for markdown-footnotes mode
-    new Setting(containerEl)
-      .setName("CSL style file (Markdown Footnotes)")
-      .setDesc("CSL 样式文件路径（如 apa.csl、chicago-author-date.csl 或完整 URL）。用于 Markdown 脚注导出模式。")
-      .addText((text) =>
-        text
-          .setPlaceholder("apa.csl 或完整路径/URL")
-          .setValue(this.plugin.settings.cslStyleFile)
-          .onChange(async (value) => {
-            this.plugin.settings.cslStyleFile = value;
-            this.plugin.scheduleSave();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Output directory")
-      .setDesc("导出目录（留空则与笔记同目录）")
-      .addText((text) =>
-        text
-          .setPlaceholder("(同笔记目录)")
-          .setValue(this.plugin.settings.outputDir)
-          .onChange(async (value) => {
-            this.plugin.settings.outputDir = value;
-            this.plugin.scheduleSave();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Word template")
-      .setDesc("自定义 .docx 模板路径（留空使用默认模板）。模板中可预设页眉页脚、样式等。")
-      .addText((text) =>
-        text
-          .setPlaceholder("(默认模板)")
-          .setValue(this.plugin.settings.templatePath)
-          .onChange(async (value) => {
-            this.plugin.settings.templatePath = value;
-            this.plugin.scheduleSave();
-          })
-      );
-
-    // --- Revision compare ---
-    containerEl.createEl("h3", { text: "修订对比 (Word Track Changes)" });
-
-    new Setting(containerEl)
-      .setName("上次比较的文件")
-      .setDesc("「导出为修订对比版」命令默认使用的旧版 docx 路径，导出弹窗中可临时更换。")
-      .addText((text) =>
-        text
-          .setPlaceholder("(尚未使用)")
-          .setValue(this.plugin.settings.lastCompareDocx)
-          .onChange(async (value) => {
-            this.plugin.settings.lastCompareDocx = value;
-            this.plugin.scheduleSave();
-          })
-      );
-
-    // --- Advanced ---
-    containerEl.createEl("h3", { text: "高级设置" });
-
-    new Setting(containerEl)
-      .setName("Pandoc path")
-      .setDesc("Pandoc 可执行文件路径（已在 PATH 中则填 pandoc）")
-      .addText((text) =>
-        text
-          .setPlaceholder("pandoc")
-          .setValue(this.plugin.settings.pandocPath)
-          .onChange(async (value) => {
-            this.plugin.settings.pandocPath = value;
-            this.plugin.scheduleSave();
-          })
-      );
-
-    // --- Crossref Options ---
-    containerEl.createEl("h3", { text: "图表交叉引用 (pandoc-crossref)" });
-
-    new Setting(containerEl)
-      .setName("pandoc-crossref path")
-      .setDesc("pandoc-crossref 可执行文件路径，需自行下载安装。如 D:/tools/pandoc-crossref.exe")
-      .addText((text) =>
-        text
-          .setPlaceholder("(空=不使用)")
-          .setValue(this.plugin.settings.crossrefFilterPath)
-          .onChange(async (value) => {
-            this.plugin.settings.crossrefFilterPath = value;
-            this.plugin.scheduleSave();
-          })
-      );
-
-    const xrefContainer = containerEl.createDiv({ cls: "crossref-settings" });
-
-    const grid = xrefContainer.createDiv({ cls: "wikilink-zotword-xref-grid" });
-
-    // Column 1: Chinese
-    const zhCol = grid.createDiv({ cls: "wikilink-zotword-xref-column" });
-    zhCol.createEl("h4", { text: "中文" });
-    this.xrefColumn(zhCol, this.plugin.settings.crossref, false);
-
-    // Column 2: English
-    const enCol = grid.createDiv({ cls: "wikilink-zotword-xref-column" });
-    enCol.createEl("h4", { text: "English" });
-    this.xrefColumn(enCol, this.plugin.settings.crossrefEn, true);
-
-    // Shared setting below columns
-    xrefContainer.createEl("hr");
-
-    new Setting(xrefContainer)
-      .setName("Auto section labels")
-      .setDesc("自动为章节生成标签（用于交叉引用）")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.crossref.autoSectionLabels)
-          .onChange(async (val) => {
-            this.plugin.settings.crossref.autoSectionLabels = val;
-            this.plugin.settings.crossrefEn.autoSectionLabels = val;
-            this.plugin.scheduleSave();
-          })
-      );
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    return [
+      {
+        name: "Wikilink to Zotero Word",
+        desc: "将 [[wikilink]] 文献引用导出为 Word 中的 Zotero 活引文，或 Markdown 作者年份制脚注。",
+        searchable: false,
+      },
+      {
+        type: "group",
+        heading: "导出设置",
+        items: [
+          {
+            name: "Export mode",
+            desc: "BBT: 依赖 Better BibTeX，活引文 + citekey 映射。Lite: 仅需 Zotero，直接用 8 位 itemKey。",
+            control: {
+              type: "dropdown",
+              key: "exportMode",
+              options: {
+                bbt: "BBT (完整版)",
+                lite: "Lite (无 BBT)",
+              },
+            },
+          },
+          textDefinition(
+            "CSL style file (Markdown Footnotes)",
+            "cslStyleFile",
+            "CSL 样式文件路径（如 apa.csl、chicago-author-date.csl 或完整 URL）。用于 Markdown 脚注导出模式。",
+            "apa.csl 或完整路径/URL"
+          ),
+          textDefinition(
+            "Output directory",
+            "outputDir",
+            "导出目录（留空则与笔记同目录）",
+            "(同笔记目录)"
+          ),
+          textDefinition(
+            "Word template",
+            "templatePath",
+            "自定义 .docx 模板路径（留空使用默认模板）。模板中可预设页眉页脚、样式等。",
+            "(默认模板)"
+          ),
+        ],
+      },
+      {
+        type: "group",
+        heading: "修订对比 (Word Track Changes)",
+        items: [
+          textDefinition(
+            "上次比较的文件",
+            "lastCompareDocx",
+            "「导出为修订对比版」命令默认使用的旧版 docx 路径，导出弹窗中可临时更换。",
+            "(尚未使用)"
+          ),
+        ],
+      },
+      {
+        type: "group",
+        heading: "高级设置",
+        items: [
+          textDefinition(
+            "Pandoc path",
+            "pandocPath",
+            "Pandoc 可执行文件路径（已在 PATH 中则填 pandoc）",
+            "pandoc"
+          ),
+        ],
+      },
+      {
+        type: "group",
+        heading: "图表交叉引用 (pandoc-crossref)",
+        items: [
+          textDefinition(
+            "pandoc-crossref path",
+            "crossrefFilterPath",
+            "pandoc-crossref 可执行文件路径，需自行下载安装。如 D:/tools/pandoc-crossref.exe",
+            "(空=不使用)"
+          ),
+          {
+            name: "Auto section labels",
+            desc: "自动为章节生成标签（用于交叉引用）",
+            control: { type: "toggle", key: "autoSectionLabels" },
+          },
+        ],
+      },
+      {
+        type: "group",
+        heading: "图表交叉引用 · 中文",
+        cls: "wikilink-zotword-xref-column",
+        items: crossrefColumnDefinitions("crossref", false),
+      },
+      {
+        type: "group",
+        heading: "图表交叉引用 · English",
+        cls: "wikilink-zotword-xref-column",
+        items: crossrefColumnDefinitions("crossrefEn", true),
+      },
+    ];
   }
 
-  private xrefColumn(container: HTMLElement, target: CrossrefOptions, isEnglish: boolean) {
-    const f = isEnglish ? 'Fig.' : '图';
-    const t = isEnglish ? 'Tab.' : '表';
-    const e = isEnglish ? 'Eq.' : '式';
-    const fTitle = isEnglish ? 'Figure' : '图';
-    const tTitle = isEnglish ? 'Table' : '表';
-    const eTitle = isEnglish ? 'Equation' : '式';
+  getControlValue(key: string): unknown {
+    const settings = this.plugin.settings;
+    switch (key) {
+      case "exportMode":
+        return settings.exportMode;
+      case "cslStyleFile":
+        return settings.cslStyleFile;
+      case "outputDir":
+        return settings.outputDir;
+      case "templatePath":
+        return settings.templatePath;
+      case "lastCompareDocx":
+        return settings.lastCompareDocx;
+      case "pandocPath":
+        return settings.pandocPath;
+      case "crossrefFilterPath":
+        return settings.crossrefFilterPath;
+      case "autoSectionLabels":
+        return settings.crossref.autoSectionLabels;
+      default:
+        break;
+    }
+    if (key.startsWith("crossref.")) {
+      const field = key.slice("crossref.".length);
+      return isStringCrossrefKey(field) ? settings.crossref[field] : undefined;
+    }
+    if (key.startsWith("crossrefEn.")) {
+      const field = key.slice("crossrefEn.".length);
+      return isStringCrossrefKey(field) ? settings.crossrefEn[field] : undefined;
+    }
+    return undefined;
+  }
 
-    container.createEl("div", { text: "— 正文引用前缀 —", cls: "wikilink-zotword-subheading" });
-    const prefixFields: [string, StringCrossrefKey, string][] = [
-      ['Figure prefix', 'figPrefix', f],
-      ['Table prefix', 'tblPrefix', t],
-      ['Equation prefix', 'eqnPrefix', e],
-    ];
-    for (const [label, key, ph] of prefixFields) {
-      new Setting(container)
-        .setName(label)
-        .addText((text) => {
-          const val = target[key];
-          text.setPlaceholder(ph);
-          if (val && val !== ph) text.setValue(val);
-          text.onChange((v) => {
-            target[key] = v;
-            this.plugin.scheduleSave();
-          });
-        });
+  setControlValue(key: string, value: unknown): void {
+    const settings = this.plugin.settings;
+    let changed = false;
+
+    if (key.startsWith("crossref.")) {
+      const field = key.slice("crossref.".length);
+      if (typeof value === "string" && isStringCrossrefKey(field)) {
+        settings.crossref[field] = value;
+        changed = true;
+      }
+    } else if (key.startsWith("crossrefEn.")) {
+      const field = key.slice("crossrefEn.".length);
+      if (typeof value === "string" && isStringCrossrefKey(field)) {
+        settings.crossrefEn[field] = value;
+        changed = true;
+      }
+    } else {
+      switch (key) {
+        case "exportMode":
+          if (value === "bbt" || value === "lite") {
+            settings.exportMode = value;
+            changed = true;
+          }
+          break;
+        case "cslStyleFile":
+          if (typeof value === "string") {
+            settings.cslStyleFile = value;
+            changed = true;
+          }
+          break;
+        case "outputDir":
+          if (typeof value === "string") {
+            settings.outputDir = value;
+            changed = true;
+          }
+          break;
+        case "templatePath":
+          if (typeof value === "string") {
+            settings.templatePath = value;
+            changed = true;
+          }
+          break;
+        case "lastCompareDocx":
+          if (typeof value === "string") {
+            settings.lastCompareDocx = value;
+            changed = true;
+          }
+          break;
+        case "pandocPath":
+          if (typeof value === "string") {
+            settings.pandocPath = value;
+            changed = true;
+          }
+          break;
+        case "crossrefFilterPath":
+          if (typeof value === "string") {
+            settings.crossrefFilterPath = value;
+            changed = true;
+          }
+          break;
+        case "autoSectionLabels":
+          if (typeof value === "boolean") {
+            settings.crossref.autoSectionLabels = value;
+            settings.crossrefEn.autoSectionLabels = value;
+            changed = true;
+          }
+          break;
+        default:
+          break;
+      }
     }
 
-    container.createEl("div", { text: "— 题注标题 —", cls: "wikilink-zotword-subheading" });
-    const titleFields: [string, StringCrossrefKey, string][] = [
-      ['Figure title', 'figureTitle', fTitle],
-      ['Table title', 'tableTitle', tTitle],
-      ['Equation title', 'equationTitle', eTitle],
-    ];
-    for (const [label, key, ph] of titleFields) {
-      new Setting(container)
-        .setName(label)
-        .addText((text) => {
-          const val = target[key];
-          text.setPlaceholder(ph);
-          if (val && val !== ph) text.setValue(val);
-          text.onChange((v) => {
-            target[key] = v;
-            this.plugin.scheduleSave();
-          });
-        });
-    }
-
-    // Chapter delimiter (per language)
-    new Setting(container)
-      .setName("Chapter delimiter")
-      .setDesc("章节分隔符")
-      .addText((text) => {
-        const ph = isEnglish ? '.' : '-';
-        text.setPlaceholder(ph);
-        const val = target.chapDelim;
-        if (val && val !== ph) text.setValue(val);
-        text.onChange((v) => {
-          target.chapDelim = v;
-          this.plugin.scheduleSave();
-        });
-      });
+    if (changed) this.plugin.scheduleSave();
   }
 }

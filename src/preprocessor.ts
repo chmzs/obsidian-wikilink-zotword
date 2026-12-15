@@ -16,6 +16,47 @@ export interface CitationInfo {
   fullMatch: string;  // Original wikilink
 }
 
+interface CslAuthor {
+  literal?: string;
+  family?: string;
+  given?: string;
+  'non-dropping-particle'?: string;
+}
+
+interface CslItem {
+  id?: string;
+  'citation-key'?: string;
+  type?: string;
+  author?: CslAuthor[];
+  issued?: { 'date-parts'?: Array<Array<string | number>> };
+  title?: string;
+  'container-title'?: string;
+  volume?: string | number;
+  issue?: string | number;
+  page?: string | number;
+  DOI?: string;
+}
+
+const CHILD_CSL_TYPES = new Set(["document", "note", "attachment"]);
+
+/**
+ * Parse a Zotero csljson response and keep only main bibliographic items,
+ * excluding child items (PDF, notes, annotations).
+ */
+function parseCslItems(output: string): CslItem[] {
+  const parsed: unknown = JSON.parse(output);
+  if (!Array.isArray(parsed)) return [];
+  const items: CslItem[] = [];
+  for (const raw of parsed as unknown[]) {
+    if (typeof raw !== "object" || raw === null) continue;
+    const item = raw as CslItem;
+    if (item.type !== undefined && typeof item.type !== "string") continue;
+    if (item.type !== undefined && CHILD_CSL_TYPES.has(item.type)) continue;
+    items.push(item);
+  }
+  return items;
+}
+
 /**
  * Extract all Zotero citations from markdown content.
  * Pattern: [[..._KEY-XXXXXXXX|alias]]
@@ -114,7 +155,7 @@ export function preprocessMarkdown(
   while (prev !== result) {
     prev = result;
     // Simple approach: find all ( ... ) and （ ... ） pairs and process them
-    const parenRegex = /([（\(])([^）\)]*)([\)）])/g;
+    const parenRegex = /([（(])([^）)]*)([)）])/g;
     result = result.replace(parenRegex, (_match: string, _open: string, inner: string, _close: string) => {
       // Find all wikilinks in the inner content
       const wikilinkRegex = /\[\[([^\]]*?_KEY-([A-Z0-9]{8}))\|([^\]]+?)\]\]/g;
@@ -138,13 +179,13 @@ export function preprocessMarkdown(
   );
 
   // 4. Convert remaining regular wikilinks to plain text (citations already handled)
-  result = result.replace(/\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (match, page, display) => {
+  result = result.replace(/\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (_match: string, page: string, display: string | undefined) => {
     return display || page;
   });
 
   // 4b. 交叉引用 @fig:/@tbl:/@eq: 前无空格时补空格
   // pandoc 要求 @ 前为空白/行首才识别为引用；Obsidian 里常写"对@fig:1"（中文紧贴）
-  result = result.replace(/([^\s\[(（])@(fig|tbl|eq):/g, '$1 @$2:');
+  result = result.replace(/([^\s[(（])@(fig|tbl|eq):/g, '$1 @$2:');
 
   // 5. Prepend YAML frontmatter
   result = generateFrontmatter() + result;
@@ -260,7 +301,7 @@ export function resolveCrossrefs(content: string, options?: {
 
   // Replace @fig:xxx references with prefix + number
   // Handle sub-figure suffix: @fig:xxx a -> 图 1a
-  let result = content.replace(/@(fig|tbl|eq):([a-zA-Z0-9][\w-]*)\s+([a-z])\b/g, (_m, type, label, suffix) => {
+  let result = content.replace(/@(fig|tbl|eq):([a-zA-Z0-9][\w-]*)\s+([a-z])\b/g, (_m: string, type: string, label: string, suffix: string) => {
     const key = `${type}:${label}`;
     const num = numberMap[key];
     if (num) {
@@ -274,7 +315,7 @@ export function resolveCrossrefs(content: string, options?: {
   });
 
   // Replace remaining @fig:xxx references (without suffix)
-  result = result.replace(/@(fig|tbl|eq):([a-zA-Z0-9][\w-]*)\b/g, (_m, type, label) => {
+  result = result.replace(/@(fig|tbl|eq):([a-zA-Z0-9][\w-]*)\b/g, (_m: string, type: string, label: string) => {
     const key = `${type}:${label}`;
     const num = numberMap[key];
     if (num) {
@@ -346,7 +387,7 @@ export function applyMarkdownTransformations(
 
   // 1. Convert image embeds to standard markdown FIRST (before frontmatter)
   // Wikilink syntax: ![[image.png|param]]
-  result = result.replace(/!\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (match, file, param) => {
+  result = result.replace(/!\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (_match: string, file: string, param: string | undefined) => {
     if (!param) {
       return '![](' + file + ')';
     }
@@ -360,7 +401,7 @@ export function applyMarkdownTransformations(
 
   // 1a. Convert standard markdown images with caption/size to crossref format
   // Pattern: ![caption|size](file) -> ![caption](file){ width=size } or ![caption](file){#fig:xxx}
-  result = result.replace(/!\[([^\]]*?)\|(\d+)\]\(([^)]+)\)/g, (_match, caption, size, file) => {
+  result = result.replace(/!\[([^\]]*?)\|(\d+)\]\(([^)]+)\)/g, (_match: string, caption: string, size: string, file: string) => {
     if (!caption) {
       // In footnotes mode, preserve size info as {width=N} for later processing
       if (footnotesMode) {
@@ -372,7 +413,7 @@ export function applyMarkdownTransformations(
   });
 
   // Pattern: ![caption](file) -> ![caption](file){#fig:xxx} (add fig label if caption is not empty)
-  result = result.replace(/!\[([^\]]+?)\]\(([^)]+)\)(?!\{)/g, (_match, caption, file) => {
+  result = result.replace(/!\[([^\]]+?)\]\(([^)]+)\)(?!\{)/g, (_match: string, caption: string, file: string) => {
     if (caption && !caption.startsWith(' ')) {
       const figLabel = imageLabel(file);
       return '![' + caption + '](' + file + '){#fig:' + figLabel + '}';
@@ -522,7 +563,7 @@ export function applyMarkdownTransformations(
       }
     );
     // Also handle inline equations with labels: $...$ {#eq:xxx}
-    result = result.replace(/\$([^\$\n]+?)\$\s*\{#(eq:[a-zA-Z0-9][a-zA-Z0-9-]*)\}/g,
+    result = result.replace(/\$([^$\n]+?)\$\s*\{#(eq:[a-zA-Z0-9][a-zA-Z0-9-]*)\}/g,
       (_match: string, formula: string, _label: string) => {
         eqCounter++;
         return `$${formula.trim()}$\\tag{${eqPrefix} ${eqCounter}}`;
@@ -532,7 +573,7 @@ export function applyMarkdownTransformations(
 
   // 2. Convert regular wikilinks to plain text
   if (!skipWikilinkConversion) {
-    result = result.replace(/\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (match, page, display) => {
+    result = result.replace(/\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (_match: string, page: string, display: string | undefined) => {
       return display || page;
     });
   }
@@ -540,7 +581,7 @@ export function applyMarkdownTransformations(
   // 3. Convert Obsidian callouts to blockquotes
   result = result.replace(
     /^>\s*\[!(\w+)\]\s*(.*)$/gm,
-    (_match, type, title) => {
+    (_match: string, type: string, title: string) => {
       const capitalizedType = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
       return '> **' + capitalizedType + '**: ' + title;
     }
@@ -597,10 +638,9 @@ export async function exportToMarkdownFootnotes(
   const tmpRefsMd = path.join(tmpDir, `${baseName}_refs.md`);
   const tmpBibMd = path.join(tmpDir, `${baseName}_bib.md`);
   const tmpFullMd = path.join(tmpDir, `${baseName}_full.md`);
-  const tmpCiteMd = path.join(tmpDir, `${baseName}_cites.md`);
   const tmpBibMd2 = path.join(tmpDir, `${baseName}_bib2.md`);
 
-  const allTempFiles = [tmpMd, tmpJson, tmpRefsMd, tmpBibMd, tmpFullMd, tmpCiteMd, tmpBibMd2];
+  const allTempFiles = [tmpMd, tmpJson, tmpRefsMd, tmpBibMd, tmpFullMd, tmpBibMd2];
 
   try {
     // Step 1: Prepare markdown with @citekey citations for pandoc
@@ -640,16 +680,11 @@ export async function exportToMarkdownFootnotes(
     // Local API: users/0 works as "current user"
     const zoteroApiUrl = `http://127.0.0.1:23119/api/users/0/items?format=csljson&itemKey=${itemKeysParam}`;
 
-    let cslItems: any[] = [];
+    let cslItems: CslItem[] = [];
     try {
       const curlCmd = `curl -s "${zoteroApiUrl}"`;
       const output = execSync(curlCmd, { encoding: 'utf-8', timeout: 30000, stdio: ['pipe', 'pipe', 'pipe'] });
-      const items = JSON.parse(output);
-      if (Array.isArray(items)) {
-        // Keep only main bibliographic items, exclude child items (PDF, notes, annotations)
-        const childTypes = new Set(['document', 'note', 'attachment']);
-        cslItems = items.filter((item: any) => !childTypes.has(item.type));
-      }
+      cslItems = parseCslItems(output);
     } catch (e) {
       console.error('Failed to fetch from Zotero API:', e);
       throw new Error('无法连接 Zotero，请确保 Zotero 正在运行（端口 23119）且已启用 "Allow other applications on this computer to communicate with Zotero"');
@@ -664,26 +699,6 @@ export async function exportToMarkdownFootnotes(
     // Step 3: Determine CSL style to use
     // If cslStyleFile is a URL or path, use it; otherwise default to 'apa'
     let cslStyle = cslStyleFile || 'apa';
-
-    // Step 4: Get formatted citations (author-year style)
-    const citeMd = uniqueCitekeys.map(ck => `[@${ck}]`).join('; ');
-    fs.writeFileSync(tmpCiteMd, citeMd, 'utf-8');
-
-    // Use forward slashes for Windows compatibility with execSync
-    const pandocArgs3 = [
-      tmpCiteMd.replace(/\\/g, '/'),
-      '--from', 'markdown+yaml_metadata_block',
-      '--to', 'markdown',
-      '--citeproc',
-      '--bibliography', tmpJson.replace(/\\/g, '/'),
-      '--csl', cslStyle,
-    ];
-    const cmd3 = `"${pandocPath}" ${pandocArgs3.map(a => `"${a}"`).join(' ')}`;
-    console.log('Running pandoc citeproc (citations):', cmd3);
-    const citeOutput = execSync(cmd3, { encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'] });
-
-    // Extract just the body citations (before any bibliography div)
-    const bodyText = citeOutput.split(/\n:+\s*\{#refs/)[0].trim();
 
     // Build citation map: run pandoc once per unique citekey for accurate author-year
     const citeMap: Record<string, string> = {};
@@ -707,7 +722,7 @@ export async function exportToMarkdownFootnotes(
       } catch {
         citeMap[ck] = ck;
       } finally {
-        try { fs.unlinkSync(singleTmp); } catch {}
+        try { fs.unlinkSync(singleTmp); } catch { /* best-effort cleanup */ }
       }
     }
 
@@ -716,7 +731,7 @@ export async function exportToMarkdownFootnotes(
     for (const item of cslItems) {
       const citekey = item.id || item['citation-key'] || '';
       if (!citekey) continue;
-      const authors = (item.author || []).map((a: any) => {
+      const authors = (item.author || []).map((a: CslAuthor) => {
         if (a.literal) return a.literal;
         const family = a.family || '';
         const given = a.given || '';
@@ -736,7 +751,6 @@ export async function exportToMarkdownFootnotes(
       const volume = item.volume || '';
       const issue = item.issue || '';
       const page = item.page || '';
-      const doi = item.DOI || '';
       const yearStr = `(${year}). `;
       let ref = `${authors}${authors.endsWith('.') ? '' : '.'} ${yearStr}${title}.`;
       if (container) ref += ` *${container}*`;
@@ -805,7 +819,7 @@ export async function exportToMarkdownFootnotes(
       }
 
       // Replace @labels with numbers BEFORE cleanMarkdown
-      result = result.replace(/@(fig|tbl|eq):([a-zA-Z0-9][\w-]*)\s+([a-z])\b/g, (_m, type, label, suffix) => {
+      result = result.replace(/@(fig|tbl|eq):([a-zA-Z0-9][\w-]*)\s+([a-z])\b/g, (_m: string, type: string, label: string, suffix: string) => {
         const key = `${type}:${label}`;
         const num = labelMap[key];
         if (num) {
@@ -816,7 +830,7 @@ export async function exportToMarkdownFootnotes(
         }
         return _m;
       });
-      result = result.replace(/@(fig|tbl|eq):([a-zA-Z0-9][\w-]*)\b/g, (_m, type, label) => {
+      result = result.replace(/@(fig|tbl|eq):([a-zA-Z0-9][\w-]*)\b/g, (_m: string, type: string, label: string) => {
         const key = `${type}:${label}`;
         const num = labelMap[key];
         if (num) {
@@ -834,7 +848,7 @@ export async function exportToMarkdownFootnotes(
     // Extract figure/table captions from alt text to visible lines
     // Figures: caption after image; Tables: caption before table
     result = result.replace(/!\[([^\]]*?)\]\(([^)]+)\)\{#(fig|tbl):([\w-]+)\}/g,
-      (_m, caption, url, type, label) => {
+      (_m: string, caption: string, url: string, type: string, label: string) => {
         const line = `**${caption}**`;
         if (type === 'fig') return `![${caption}](${url}){#${type}:${label}}\n\n${line}`;
         return `${line}\n\n![${caption}](${url}){#${type}:${label}}`;
@@ -867,7 +881,7 @@ export async function exportToMarkdownFootnotes(
   } finally {
     // Cleanup temp files
     for (const f of allTempFiles) {
-      try { fs.unlinkSync(f); } catch {}
+      try { fs.unlinkSync(f); } catch { /* best-effort cleanup */ }
     }
   }
 }

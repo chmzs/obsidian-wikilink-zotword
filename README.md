@@ -1,136 +1,134 @@
 # Wikilink to Zotero Word
 
-> [English](README.en.md) | 中文
+> English | [中文](README.zh.md)
 
-将 Obsidian `[[wikilink]]` 文献引用导出为 Word 中的 Zotero 活引文，或 Markdown 作者年份制脚注。
+Export Obsidian `[[wikilink]]` citations to Word with Zotero live citations, or Markdown author-year footnotes.
 
-> [!tip] 推荐搭配
-> 本插件与 [Zotero One](https://mp.weixin.qq.com/s/spXpI2IlYvft5hDnvDu5SQ)（公众号 **青柠学术** 出品）配合使用效果最佳——Zotero One 自动同步文献笔记到 Obsidian，笔记文件名自带引用所需的 itemKey，本插件负责将写作成果导出为 Word。
+> [!tip] Recommended companion
+> Works best with [Zotero One](https://mp.weixin.qq.com/s/spXpI2IlYvft5hDnvDu5SQ) (by the **Qingning Academic** WeChat account) — auto-syncs literature notes from Zotero to Obsidian with the itemKey in the filename. This plugin handles the export back to Word.
 
-## 为什么需要这个插件
+## Why this plugin?
 
-Zotero 是优秀的文献管理软件，但其笔记管理与写作输出仍有不足——新时代我们急需将知识输入高效转化为学术发表。[Zotero One](https://mp.weixin.qq.com/s/spXpI2IlYvft5hDnvDu5SQ) 打通了 Zotero 与 Obsidian，自动同步文章笔记，加上 Obsidian 自带的双链快捷引用和即时预览，写作体验十分流畅。
+Zotero excels at reference management, but its note-taking and writing output leave room for improvement. Combined with Obsidian's native wikilinks and live preview, writing in Obsidian feels fluid — but Word remains the hard currency of academic publishing, with its complex typesetting, CSL style switching, and journal submission requirements.
 
-相比之下，Word 中直接通过 Zotero 插入文献显得迟缓，跳转回 Zotero 查阅原文也颇为繁琐。但 Word 仍是学术交流的硬通货——复杂排版、 CSL 样式切换、期刊投稿都离不开它。
+**wikilink-zotword bridges the last mile.** Powered by Better BibTeX's `zotero.lua`, it seamlessly converts your Obsidian wikilink citations into Word documents with live, dynamically updatable Zotero citations (Live Citations). Get the best of both worlds: fast writing in Obsidian, professional output in Word.
 
-**wikilink-zotword 正是为打通这"最后一公里"而生。** 借助 Better BibTeX 提供的 `zotero.lua`，我们将 Obsidian 中的双链引用无缝转换为 Word 中可动态更新的 Zotero 活引文（Live Citation），高效融合 Obsidian 写作的畅快与 Word 排版的专业能力，上手轻便。
+## Export modes
 
-图文版上手教程见 [docs/tutorial.md](docs/tutorial.md)。
+| Mode | Command | Output | Requires |
+|------|---------|--------|----------|
+| **BBT** | `Export to Word (Zotero Citations)` | `.docx` (live citations) | Zotero + BBT + Pandoc |
+| **Lite** | Same as above | `.docx` (live citations) | Zotero + Pandoc |
+| **Footnotes** | `Export to Markdown (Obsidian Footnotes + Zotero)` | `.md` (author-year footnotes + HTML figure/table captions) | Zotero + Pandoc |
+| **Revision compare** | `Export to Word with Track Changes (compare with older docx)` | `.docx` (native Word track changes) | Zotero + Pandoc + **Microsoft Word** |
 
-## 导出模式
+- **BBT** (recommended): Most reliable live citations, full CSL style support, advanced author name handling
+- **Lite**: No BBT needed, ideal for restricted environments. Generated live citations can be refreshed normally
+- **Footnotes**: Great for WeChat, blogs, and Markdown publishing platforms
+- **Revision compare**: Exports the current note as usual, then compares it against an older docx produced by the same pipeline, generating a document with native Word track changes — your advisor can accept/reject each change
 
-| 模式 | 命令 | 输出 | 依赖 |
-|------|------|------|------|
-| **BBT** | `Export to Word (Zotero Citations)` | `.docx`（活引文） | Zotero + BBT + Pandoc |
-| **Lite** | 同上 | `.docx`（活引文） | Zotero + Pandoc |
-| **脚注** | `Export to Markdown (Obsidian Footnotes + Zotero)` | `.md`（作者年份制脚注 + HTML 图表题注） | Zotero + Pandoc |
-| **修订对比** | `Export to Word with Track Changes (compare with older docx)` | `.docx`（Word 原生修订痕迹） | Zotero + Pandoc + **Microsoft Word** |
+> [!tip] Illustrated tutorial
+> A visual step-by-step tutorial (with screenshots and output examples) is available in [docs/tutorial.md](docs/tutorial.md).
 
-- **BBT**（推荐）：活引文最稳定，支持 CSL 样式切换，高级作者名处理
-- **Lite**：无需安装 BBT，适合受限环境。生成的活引文可正常刷新
-- **脚注**：适合微信公众号、博客等 Markdown 发布平台
-- **修订对比**：先正常导出新版，再与本插件（或同管线）导出的旧版 docx 比较，生成带 Word 原生修订标记的对比文档，导师可在 Word 中逐条接受/拒绝
+## Installation
 
-> [!tip] 图文教程
-> 更直观的上手教程（含截图与效果示例）见 [docs/tutorial.md](docs/tutorial.md)。
+### Manual install
 
-## 安装
+> Requires Obsidian desktop 1.13.0 or later.
 
-### 手动安装
+1. Download `main.js`, `manifest.json`, and `styles.css` from the latest [Release](https://github.com/chmzs/obsidian-wikilink-zotword/releases) (or install from Community Plugins once listed)
+2. Create a folder named `wikilink-zotword/` under `{vault}/.obsidian/plugins/` and put the three files inside
+3. Restart Obsidian (or refresh in Settings → Community Plugins), then enable "Wikilink to Zotero Word"
 
-1. 从 [Releases](https://github.com/chmzs/obsidian-wikilink-zotword/releases) 最新版下载 `main.js`、`manifest.json`、`styles.css`（社区商店审核通过后也可直接在「第三方插件 → 社区插件」搜索安装）
-2. 在 `{vault}/.obsidian/plugins/` 下新建文件夹 `wikilink-zotword/`，把三个文件放进去
-3. 重启 Obsidian（或在 设置 → 第三方插件 中点刷新），启用 "Wikilink to Zotero Word"
+### Dependencies
 
-### 依赖安装
+| Dependency | Required? | Notes |
+|------------|-----------|-------|
+| [Pandoc](https://pandoc.org/installing.html) ≥ 2.16.2 | ✅ All modes | Must be in PATH, or set full path in settings |
+| [Zotero](https://www.zotero.org/) | ✅ All modes | Must be running (port 23119) |
+| [Better BibTeX](https://retorque.re/zotero-better-bibtex/) | BBT mode only | Zotero plugin |
+| [pandoc-crossref](https://github.com/tomduck/pandoc-crossref) | Optional | Figure/table/equation cross-references; auto-detected for Quarto users |
 
-| 依赖 | 必需？ | 说明 |
-|------|--------|------|
-| [Pandoc](https://pandoc.org/installing.html) ≥ 2.16.2 | ✅ 全部模式 | 需在 PATH 中，或在设置中填入完整路径 |
-| [Zotero](https://www.zotero.org/) | ✅ 全部模式 | 需运行（端口 23119） |
-| [Better BibTeX](https://retorque.re/zotero-better-bibtex/) | 仅 BBT 模式 | Zotero 插件 |
-| [pandoc-crossref](https://github.com/tomduck/pandoc-crossref) | 可选 | 图表公式交叉引用；Quarto 用户自动检测 |
+## Quick start
 
-## 快速上手
-
-1. 安装插件和依赖
-2. 打开一篇包含 `[[wikilink]]` 引用的笔记
+1. Install the plugin and dependencies
+2. Open a note containing `[[wikilink]]` citations
 3. `Ctrl+P` → `Export to Word (Zotero Citations)`
-4. Word 中打开导出的 `.docx`，Zotero 会提示设置文档偏好
+4. Open the exported `.docx` in Word — Zotero will prompt you to set document preferences
 
-**就这么简单。**
+**That's it.**
 
-> [!note] 引用格式
-> 笔记中引用需要包含 Zotero 的 8 位 itemKey（Zotero One 自动生成）：
+> [!note] Citation format
+> Citations in your note must include the Zotero 8-character itemKey (auto-generated by Zotero One):
 > ```
 > [[2024_Smith_Advances in method_KEY-ABC12345|Smith et al., 2024, J. Sci.]]
 > ```
-> 管道符 `|` 后的别名仅在 Obsidian 中显示，导出时由 Zotero 替换为 CSL 格式。
+> The alias after `|` is only for display in Obsidian; Zotero replaces it with the CSL-formatted citation on export.
 
-## 图表题注与交叉引用
+## Figure/table captions and cross-references
 
-在 Obsidian 中使用 Callout 语法为图片和表格添加题注：
+Use Obsidian's Callout syntax to add captions to figures and tables:
 
 ```markdown
-> [!figure] 图 1 实验结果对比
-> 说明文字
+> [!figure] Fig 1 Experimental results comparison
+> Description text
 >
-> ![](图片路径)
+> ![](image-path)
 
-如 @fig:1 所示，……
+As shown in @fig:1, ...
 
-> [!table] 表 1 参数对比
-> 数据来源：综合文献
+> [!table] Table 1 Parameter comparison
+> Source: compiled from literature
 >
-> | 参数 | 说明 |
-> |------|------|
-> | A | 描述1 |
-> | B | 描述2 |
+> | Parameter | Description |
+> |-----------|-------------|
+> | A | Description 1 |
+> | B | Description 2 |
 
-如 @tbl:1 所示，……
+As shown in @tbl:1, ...
 
-行内公式：$y = ax^2 + bx + c$ {#eq:quadratic}
-如 @eq:quadratic 所示，……
+Inline equation: $y = ax^2 + bx + c$ {#eq:quadratic}
+As shown in @eq:quadratic, ...
 ```
 
-> [!info] 交叉引用说明
-> - `@fig:name` → `图 N`（引用图片）
-> - `@tbl:name` → `表N`（引用表格，无空格）
-> - `@eq:name` → `式 N`（引用公式）
-> - **标签名规则**：仅允许 `a-zA-Z0-9-`，用 `-` 连接单词（如 `{#fig:temp-curve}`），**不允许下划线**
-> - **子图**：同一图多个子图共享标签名，引用加空格+字母：`@fig:name a` → `图 1a`（脚注导出自动去空格，Word 导出手动去空格）
-> - **前缀继承**：使用 `图`、`表`、`式` 还是 `Fig.`、`Tab.`、`Eq.`，由设置中的前缀（Figure/Table/Equation prefix）控制，文档 YAML 用 `crossref_lang: zh` / `crossref_lang: en` 切换中英文预设
-> - Word 导出需安装 [pandoc-crossref](https://github.com/lierdakil/pandoc-crossref/releases)，在设置中填入可执行文件路径
-> - **Easy Typing 用户**：若 `{#fig:label}` 被自动加空格，在 Easy Typing 设置 → 自动格式化 → 用户自定义正则表达式区块首行添加 `\{#[\w\-:]+\}|--`
+> [!info] Cross-reference syntax
+> - `@fig:name` → `Fig. N` (reference a figure)
+> - `@tbl:name` → `Tab. N` (reference a table)
+> - `@eq:name` → `Eq. N` (reference an equation)
+> - **Label naming**: `a-zA-Z0-9-` only, use `-` between words (e.g. `{#fig:temp-curve}`), **no underscores**
+> - **Sub-figure**: share label, append space + letter: `@fig:name a` → `Fig. 1a` (footnotes export auto-removes space, Word export uses wildcard)
+> - **Prefix inheritance**: Whether to use `图`/`表`/`式` or `Fig.`/`Tab.`/`Eq.` is controlled by the Figure/Table/Equation prefix settings; set `crossref_lang: zh` or `crossref_lang: en` in YAML frontmatter to switch presets
+> - Word export requires [pandoc-crossref](https://github.com/lierdakil/pandoc-crossref/releases) — set the executable path in settings
+> - **Easy Typing users**: if `{#fig:label}` gets auto-spaced, add `\{#[\w\-:]+\}|--` as the first line in Easy Typing settings → Auto Formatting → User Custom Regex Blocks
 
-### Word 导出后批量修正子图空格
+### Fix sub-figure spacing in Word after export
 
-Word 导出后子图引用会有空格（如 `Fig. 1 a`、`图 1 a`），需**分前缀分步**用 Word 通配符替换（Word 通配符不支持 `|` 表示“或”）。
+Word exports include a space between figure number and suffix (e.g., `Fig. 1 a`, `图 1 a`). Word wildcards **don't support `|` (OR)**, so do **separate Find & Replace per prefix**:
 
-**示例**：
-- **中文前缀**：查找 `图 ([0-9]@) ([a-z])` → 替换 `图 \1\2`
-- **英文前缀**：查找 `Fig\. ([0-9]@) ([a-z])` → 替换 `Fig. \1\2`
-- **英文前缀**：查找 `Figure ([0-9]@) ([a-z])` → 替换 `Figure \1\2`
+**Examples**:
+- **Chinese**: Find `图 ([0-9]@) ([a-z])` → Replace `图 \1\2`
+- **English**: Find `Fig\. ([0-9]@) ([a-z])` → Replace `Fig. \1\2`
+- **English**: Find `Figure ([0-9]@) ([a-z])` → Replace `Figure \1\2`
 
-其他前缀（`表/式/Table/Eq./Equation`）同理，逐个前缀重复上述步骤。
+Other prefixes (`表/式/Table/Eq./Equation`) — same pattern, repeat per prefix.
 
-> [!tip] 子图字母列表（`a,c`）自动支持
-> 同一表达式无需改即可处理逗号列表：`图 1 a,c` → `图 1a,c`、`Fig. 1 a,c` → `Fig. 1a,c`（首个字母前的空格被去掉，`,c` 原样保留）。
+> [!tip] Sub-figure letter lists (`a,c`) work automatically
+> The same pattern handles comma lists with no change: `图 1 a,c` → `图 1a,c`, `Fig. 1 a,c` → `Fig. 1a,c` (the space after the first letter is removed; `,c` stays).
 
-> [!note] Word 通配符语法要点
-> - 数字：`[0-9]@`（`@` 表示前字符出现 1 次或多次，不用 `\d`、`+`、 `{1,}`）
-> - 字母：`[a-z]` 或 `[a-zA-Z]`（不用 `\w`）
-> - 捕获组引用：`\1` `\2`（不用 `$1` `$2`）
-> - **不支持 `|` 表示“或”**，需分前缀分步替换
-> - 点号 `.` 需转义 `\.`（如 `Fig\.`、`Eq\.`）
+> [!note] Word wildcard syntax notes
+> - Digits: `[0-9]@` (`@` = 1+ occurrences of previous, NOT `\d`, `+`, `{1,}`)
+> - Letters: `[a-z]` or `[a-zA-Z]` (NOT `\w`)
+> - Capture groups: `\1` `\2` (NOT `$1` `$2`)
+> - **No `|` (OR) support** — do separate passes per prefix
+> - Literal dot needs escape: `Fig\.`, `Eq\.`
 
-## 双语图表题注
+## Bilingual figure/table captions
 
-中文期刊与学位论文常要求图表题注中英文对照。题注中用 `|` 分隔中英文，插件自动排成上下两行（格式参照向丽雄博士论文的题注风格）：
+Chinese journals and theses often require captions in both Chinese and English. Separate the two with `|` in the callout title, and the plugin renders them as two stacked lines (style follows Xiang's PhD thesis: `图 1-1 中文题注` / `Fig. 1-1. English caption.`):
 
 ```markdown
 > [!figure] 图 1-1 全新世温度重建 | Fig. 1-1. Holocene temperature reconstruction.
-> 数据说明
+> Note text
 >
 > ![](fig1.png)
 
@@ -140,188 +138,187 @@ Word 导出后子图引用会有空格（如 `Fig. 1 a`、`图 1 a`），需**�
 > |------|------|
 ```
 
-- **Word 导出**：中文行、英文行在同一题注段内上下两行（Word 真实换行，非软回车）；编号按你写的保留——Word 模式的编号由你自己或模板控制
-- **Markdown 脚注导出**：两行均自动加编号（`图 1 中文题注` + `Fig. 1 English caption`）。题注里**不要再手写编号**；英文行前缀取自设置的 English 列（Figure prefix 默认 `Fig.`，Table prefix 默认 `Tab.`）
-- 双语内容需自己翻译，插件不做翻译；不需要双语时题注中不写 `|` 即可
-- 注意：`|` 分隔符只对 figure/table callout 题注生效，普通图片嵌入 `![[file|caption]]` 的 `|` 仍是宽度/题注参数
+- **Word export**: the two lines stay in one caption paragraph with a real line break; numbering is kept verbatim — in Word mode you control the numbers yourself (or via your template)
+- **Markdown footnotes export**: both lines get automatic numbering (`图 1 中文题注` + `Fig. 1 English caption`). Do **not** write numbers in the caption yourself; the EN line prefix comes from the English settings column (Figure prefix default `Fig.`, Table prefix default `Tab.`)
+- Translation is yours to do — the plugin does not translate. Omit the `|` for single-language captions
+- Note: the `|` separator only applies to figure/table callout titles; in plain image embeds `![[file|caption]]` it still means width/caption parameter
 
-## 修订对比（Word 修订痕迹）
+## Revision compare (Word track changes)
 
-修改论文后，让导师在 Word 中直接看到你的修改（原生 Track Changes，可逐条接受/拒绝）：
+After revising a paper, let your advisor see exactly what changed, as native Word track changes (accept/reject each one):
 
-1. 第一版用 `Export to Word (Zotero Citations)` 导出并发给导师（这份 docx 就是"旧版"）
-2. 修改笔记后，`Ctrl+P` → `Export to Word with Track Changes (compare with older docx)`
-3. 弹窗中确认旧版 docx 路径——默认预填上次所选，直接点"开始导出"即可；不对再"选择文件…"重新挑
-4. 插件先正常导出新版 docx，再调用 Microsoft Word 比较两份文档，生成 `{笔记名}_修订对比.docx` 并在资源管理器中定位
+1. Export the first version with `Export to Word (Zotero Citations)` and send it to your advisor — that docx becomes the "old version"
+2. After revising the note, `Ctrl+P` → `Export to Word with Track Changes (compare with older docx)`
+3. Confirm the old docx in the dialog — the last-used path is pre-filled, so usually just click "Start"; pick a different file if needed
+4. The plugin exports the new docx, then calls Microsoft Word to compare the two documents, producing `{note}_修订对比.docx` and revealing it in the file manager
 
-> [!note] 修订对比的注意事项
-> - 依赖本机安装 **Microsoft Word**（Windows 平台，COM 自动化），WPS 暂不支持
-> - 旧版与新版建议都由本插件导出（同一条 Pandoc 管线、同一 Word 模板）。若旧版是老师手动排过版的文件，排版差异会污染比较结果
-> - 修订作者名继承 Word 自身的用户名设置（Word → 文件 → 选项 → 常规 → 用户名）
+> [!note] Notes on revision compare
+> - Requires **Microsoft Word** installed locally (Windows, via COM automation). WPS is not supported yet
+> - Both versions should be exported by this plugin (same Pandoc pipeline and Word template). If the old version was manually typeset in Word, formatting noise will pollute the comparison
+> - The revision author name follows Word's own user name setting (File → Options → General → User name)
 
-## Markdown 脚注导出
+## Markdown footnotes export
 
-适合微信公众号、博客、Notion 等 Markdown 发布平台。
+Ideal for WeChat, blogs, Notion, and other Markdown publishing platforms.
 
-1. 设置面板 → **CSL style file** 填入样式文件路径或 URL（默认 `apa`）
+1. Settings → **CSL style file** — enter a CSL style path or URL (default: `apa`)
 2. `Ctrl+P` → `Export to Markdown (Obsidian Footnotes + Zotero)`
-3. 自动生成 `{文件名}_footnotes.md` 并在 Obsidian 中打开
+3. Auto-generates `{filename}_footnotes.md` and opens it in Obsidian
 
-输出效果：
+Output example:
 
 ```markdown
-## 图表题注（HTML 格式）
+## Figure/table captions (HTML format)
 
-<center><img src = "图片路径" width = "100 px"/></center>
-<center><b>图 1 实验结果对比</b></center>
-<center><font color="#595959">说明文字</font></center>
+<center><img src = "image-path" width = "100 px"/></center>
+<center><b>Fig. 1 Experimental results comparison</b></center>
+<center><font color="#595959">Description text</font></center>
 
-如 图 1 所示，……
+As shown in Fig. 1, ...
 
-<center>表1 参数对比</center>
+<center>Table 1 Parameter comparison</center>
 
-| 参数 | 说明 |
-|------|------|
-| A | 描述1 |
-<center><font color="#595959">数据来源：综合文献</font></center>
+| Parameter | Description |
+|-----------|-------------|
+| A | Description 1 |
 
-如 表1 所示，……
+<center><font color="#595959">Source: compiled from literature</font></center>
 
-$$y = ax^2 + bx + c \tag{式 1}$$
-如 式 1 所示，……
+As shown in Table 1, ...
 
-## 参考文献
-[^1]: 张三, 李四. (2024). 一项研究. *示例学报*, 12(3), 456-478.
+$$y = ax^2 + bx + c \tag{Eq. 1}$$
+As shown in Eq. 1, ...
+
+## References
+[^1]: Smith, J. (2024). A study on... *Journal of Example Studies*, 12(3), 456-478.
 ```
 
-- **图表题注**：图片、表格、公式题注转换为 HTML 格式，居中显示，编号自动生成（图 1、表1、式 1）
-- **交叉引用**：`@fig:name`、`@tbl:name`、`@eq:name` 自动替换为对应的编号
-- **标题等级**：保持源文档的标题等级（`##` 不变）
-- 正文：`作者 (年份)[^n]`（作者年份制）
-- 文末：完整参考文献（含 DOI）
-- 无需 BBT，仅需 Zotero 运行
+- **Figure/table captions**: Converted to centered HTML format with auto-numbering (Fig. 1, Table 1, Eq. 1)
+- **Cross-references**: `@fig:name`, `@tbl:name`, `@eq:name` are replaced with corresponding numbers
+- **Heading levels**: Preserved from the source document (`##` stays unchanged)
+- In-text: `Author (Year)[^n]` (author-year format)
+- At end: Full references with DOI
+- No BBT required — only Zotero needs to be running
 
-## 设置
+## Settings
 
-### 导出设置
+### Export settings
 
-| 设置项 | 默认值 | 说明 |
-|--------|--------|------|
+| Setting | Default | Description |
+|---------|---------|-------------|
 | Export mode | `BBT` | BBT / Lite |
-| CSL style file | `apa` | 脚注导出的 CSL 样式（作者年份制推荐 APA） |
-| Output directory | （空=笔记同目录） | Word 导出目录 |
-| Word template | （空=默认模板） | 自定义 .dotx/.docx 模板路径（推荐下方内置模板） |
-| 上次比较的文件 | （空） | 「导出为修订对比版」默认使用的旧版 docx 路径，导出弹窗中可临时更换 |
-| Pandoc path | `pandoc` | Pandoc 路径 |
+| CSL style file | `apa` | CSL style for footnotes export (author-year recommended) |
+| Output directory | (empty = same as note) | Word export directory |
+| Word template | (empty = default) | Custom .dotx/.docx template path (recommend the built-in one below) |
+| Last comparison file | (empty) | Old docx used by default by the revision-compare command; can be swapped in the export dialog |
+| Pandoc path | `pandoc` | Pandoc executable path |
 
-> [!tip] 推荐 Word 模板（学术投稿版）
-> 仓库自带适配中文学术期刊/学位论文的脱敏模板 [docs/templates/academic-cn.dotx](docs/templates/academic-cn.dotx)：图片/图题/表题**居中**、**三线表**、标题层级（一级黑体16pt居中 / 二级黑体14pt / 三级楷体12pt）、正文宋体+Times 五号、通用字体无需方正字库。下载后在 **Word template** 填入完整路径即可，效果见[图文教程](docs/tutorial.md)。
+> [!tip] Recommended Word template (academic submission)
+> The repo ships a sanitized Chinese academic journal/thesis template, [docs/templates/academic-cn.dotx](docs/templates/academic-cn.dotx): centered images / figure captions / table captions, three-line tables, heading hierarchy (H1 SimHei 16pt centered / H2 SimHei 14pt / H3 KaiTi 12pt), body SimSun + Times 10.5pt, common fonts only (no Founder GBK fonts needed). Download it and set the full path in **Word template** — see the [illustrated tutorial](docs/tutorial.md) for rendered examples.
 
-> [!note] Word 导出的引文样式
-> Word 模式生成 Zotero 活引文，引文格式由 **Word 中的 Zotero 插件**控制（文档偏好 → 选择 CSL 样式），无需在插件设置中指定。
+> [!note] Word citation style
+> Word export produces Zotero live citations. The citation format is controlled by the **Zotero plugin inside Word** (Document Preferences → choose CSL style), not by plugin settings.
 
-### 图表交叉引用
+### Cross-references (pandoc-crossref)
 
-| 设置项 | 默认值 | 说明 |
-|--------|--------|------|
-| Figure prefix | `图` | 图前缀 |
-| Table prefix | `表` | 表前缀 |
-| Equation prefix | `式` | 公式前缀 |
-| pandoc-crossref path | （空=不使用） | [pandoc-crossref](https://github.com/lierdakil/pandoc-crossref/releases) 可执行文件路径，需自行下载安装 |
+| Setting | Default | Description |
+|---------|---------|-------------|
+| Figure prefix | `Fig.` | Figure label prefix |
+| Table prefix | `Tab.` | Table label prefix |
+| Equation prefix | `Eq.` | Equation label prefix |
+| pandoc-crossref path | (empty = disabled) | [Download](https://github.com/lierdakil/pandoc-crossref/releases) pandoc-crossref and set the full path (e.g., `D:/tools/pandoc-crossref.exe`) |
 
-> 下载 Windows 版本 `pandoc-crossref.exe` 后，在设置中填入完整路径（如 `D:/tools/pandoc-crossref.exe`）。
+## Setup guide
 
-## 用户配置指南
+### BBT mode (recommended)
 
-### BBT 模式（推荐）
+1. Zotero → Tools → Add-ons → Get Add-ons → Search "Better BibTeX" → Install → Restart Zotero
+2. **Configure citation key formula**:
+   - BBT default formula is `auth.lower + year`. Change it to `auth.lower + year + '-' + item` (i.e., `{auth.lower}{year}-{item}`)
+   - The `+ item` at the end is a BBT keyword that embeds the 8-character item key into each citekey
+   - Without the item key, Lite mode cannot match citations
+3. **Configure special character filtering** (fixes apostrophe issues like `d'Alpoim`):
+   - Edit → Preferences → Advanced → Config Editor
+   - Search `extensions.zotero.translators.better-bibtex.citekeyUnsafeChars`
+   - Append right single quotation mark `'` (U+2019) to the value: `"#%'(),={}~'"`
+   - Restart Zotero → BBT → Manage Citation Keys → Regenerate all keys
+4. **Set citation style**: After Word export, click **Zotero** → **Document Preferences** in Word to choose the CSL style
+   - For Chinese: `china-national-standard-gb-t-7714-2015-numeric` (GB/T 7714)
+   - Browse styles: <https://www.zotero.org/styles>
 
-1. Zotero → 工具 → 附加组件 → 获取更多附加组件 → 搜索 "Better BibTeX" → 安装 → 重启 Zotero
-2. **配置引用键格式**：
-   - BBT 默认公式为 `auth.lower + year`，建议改为 `auth.lower + year + '-' + item`（即 `{auth.lower}{year}-{item}`）
-   - 末尾的 `+ item` 是 BBT 的关键词，用于在 citekey 中嵌入 8 位 item key，不可写为 `itemkey`
-   - 若不包含 item key，Lite 模式无法匹配引用
-3. **配置特殊字符过滤**（解决弯撇号问题）：
-   - 编辑 → 首选项 → 高级 → 配置编辑器
-   - 搜索 `extensions.zotero.translators.better-bibtex.citekeyUnsafeChars`
-   - 值末尾添加弯撇号 `'`（U+2019）：`"#%'(),={}~'"`
-   - 重启 Zotero → BBT → 管理引用键 → 重新生成所有引用键
-4. **设置引文样式**：Word 导出后，在 Word 中点击 **Zotero** → **Document Preferences** 选择 CSL 样式
-   - 中文常用：`china-national-standard-gb-t-7714-2015-numeric`（GB/T 7714 国标）
-   - 更多：<https://www.zotero.org/styles>
+### Lite mode
 
-### Lite 模式
+No BBT required — only Zotero needs to be running. Ideal for restricted environments where BBT cannot be installed.
 
-无需 BBT，仅需 Zotero 运行。适用于无法安装 BBT 的受限环境。
+### Custom Word template
 
-### 自定义 Word 模板
-
-1. 准备 `.docx` 模板（含页眉页脚、标题样式、正文字体等）
-2. 插件设置 → Word template 填入绝对路径
-3. 导出时自动应用模板样式
+1. Prepare a `.docx` template (with headers, footers, heading styles, body fonts, etc.)
+2. Plugin settings → Word template → enter the absolute path
+3. The template is applied automatically on export
 
 ## FAQ
 
 <details>
-<summary>导出后引文显示 `open Zotero document preferences: [@xxx]`</summary>
+<summary>Citations show `open Zotero document preferences: [@xxx]` after export</summary>
 
-这是正常的域代码占位符。在 Word 中点击 **Zotero** → **Refresh**，首次弹出 Document Preferences 对话框，选择 CSL 样式后即可正常显示。
+This is a normal field code placeholder. In Word, click **Zotero** → **Refresh**. On first refresh, a Document Preferences dialog will appear — select your CSL style and citations will render properly.
 </details>
 
 <details>
-<summary>`d'cona Guedes` 等弯撇号作者导出失败</summary>
+<summary>Apostrophe authors like `d'Alpoim Guedes` fail to export</summary>
 
-BBT 模式需配置 `citekeyUnsafeChars`（见上文配置指南）并重新生成引用键。Lite 模式无此问题。
+In BBT mode, configure `citekeyUnsafeChars` (see setup guide above) and regenerate citation keys. Lite mode is not affected.
 </details>
 
 <details>
-<summary>找不到 Pandoc</summary>
+<summary>Pandoc not found</summary>
 
-确认 Pandoc 已安装且在 PATH 中。或在设置中填入完整路径（如 `D:/Program Files/Quarto/bin/tools/pandoc.exe`）。
+Ensure Pandoc is installed and in your system PATH. Alternatively, enter the full path in settings (e.g., `D:/Program Files/Quarto/bin/tools/pandoc.exe`).
 </details>
 
 <details>
-<summary>同名 Word 被占用</summary>
+<summary>Word file is locked / cannot write</summary>
 
-关闭正在打开的同名 `.docx` 文件后重试。
+Close the open `.docx` file with the same name and try again.
 </details>
 
 <details>
-<summary>中文作者 citekey 格式</summary>
+<summary>CJK author citekey format</summary>
 
-中文作者保持原样（不转小写），如 `张三丰2023-4NX85H85`。
+CJK authors keep their original characters (no lowercase conversion), e.g., `zhang2023-4NX85H85`.
 </details>
 
 <details>
-<summary>如何批量导出多个笔记？</summary>
+<summary>Can I batch export multiple notes?</summary>
 
-当前版本暂不支持，计划在后续版本实现。
+Not yet — planned for a future release.
 </details>
 
-## 未来计划
+## Future plans
 
-- **双语引文**（中英文混合）
-- **多种导出格式支持**（https://github.com/mokeyish/obsidian-enhancing-export、https://github.com/l1xnan/obsidian-better-export-pdf）
-- **边写边引**：命令面板搜索 Zotero 文献 → 插入 wikilink
-- **批量导出多个笔记** + 导出进度条
-- **代码重构**：将 preprocessor.ts 拆分为 markdown.ts / word-export.ts / footnotes-export.ts
-  
-## 开发
+- **Bilingual citations** (Chinese-English mixed)
+- **Multiple export formats** (e.g., [obsidian-enhancing-export](https://github.com/mokeyish/obsidian-enhancing-export), [obsidian-better-export-pdf](https://github.com/l1xnan/obsidian-better-export-pdf))
+- **Cite-as-you-write**: search Zotero from command palette → insert wikilink
+- **Batch export multiple notes** + progress bar
+- **Refactor**: split preprocessor.ts into markdown.ts / word-export.ts / footnotes-export.ts
+
+## Development
 
 ```bash
 npm install
-npm run dev      # 开发监听
-npm run build    # 生产构建 → dist/
-npm run test     # 运行测试
+npm run dev      # Watch mode
+npm run build    # Production build → dist/
+npm run test     # Run tests
 ```
 
-## 致谢
+## Acknowledgments
 
-- [Better BibTeX](https://retorque.re/zotero-better-bibtex/) — 提供 `zotero.lua` Pandoc filter
-- [Zotero One](https://weixin.qq.com/sph/AE3FgkpLTt) — 打通 Zotero 与 Obsidian
-- [pandoc-crossref](https://github.com/tomduck/pandoc-crossref) — 图表公式交叉引用
-- [Pandoc](https://pandoc.org/) — 文档格式转换引擎
-- [Obsidian for paper](https://medium.com/better-humans/obsidian-tutorial-for-academic-writing-87b038060522) — Obsidian学术写作教程
-
+- [Better BibTeX](https://retorque.re/zotero-better-bibtex/) — `zotero.lua` Pandoc filter
+- [Zotero One](https://mp.weixin.qq.com/s/spXpI2IlYvft5hDnvDu5SQ) — Bridges Zotero and Obsidian (Qingning Academic, in Chinese)
+- [pandoc-crossref](https://github.com/tomduck/pandoc-crossref) — Figure/table/equation cross-references
+- [Pandoc](https://pandoc.org/) — Universal document converter
+- [Obsidian for paper](https://medium.com/better-humans/obsidian-tutorial-for-academic-writing-87b038060522) — Obsidian Tutorial for Academic Writing
+  
 ## License
 
 MIT
