@@ -34,8 +34,8 @@ Zotero excels at reference management, but its note-taking and writing output le
 
 ### Manual install
 
-1. Download the latest `wikilink-zotword.zip` from [Releases](https://github.com/chmzs/obsidian-wikilink-zotword/releases)
-2. Extract the `wikilink-zotword/` folder and place it under `{vault}/.obsidian/plugins/`
+1. Download `main.js`, `manifest.json`, and `styles.css` from the latest [Release](https://github.com/chmzs/obsidian-wikilink-zotword/releases) (or install from Community Plugins once listed)
+2. Create a folder named `wikilink-zotword/` under `{vault}/.obsidian/plugins/` and put the three files inside
 3. Restart Obsidian (or refresh in Settings → Community Plugins), then enable "Wikilink to Zotero Word"
 
 ### Dependencies

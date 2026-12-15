@@ -38,8 +38,8 @@ Zotero 是优秀的文献管理软件，但其笔记管理与写作输出仍有�
 
 ### 手动安装
 
-1. 从 [Releases](https://github.com/chmzs/obsidian-wikilink-zotword/releases) 下载最新版 `wikilink-zotword.zip`
-2. 解压得到 `wikilink-zotword/` 文件夹，整个放入 `{vault}/.obsidian/plugins/` 下
+1. 从 [Releases](https://github.com/chmzs/obsidian-wikilink-zotword/releases) 最新版下载 `main.js`、`manifest.json`、`styles.css`（社区商店审核通过后也可直接在「第三方插件 → 社区插件」搜索安装）
+2. 在 `{vault}/.obsidian/plugins/` 下新建文件夹 `wikilink-zotword/`，把三个文件放进去
 3. 重启 Obsidian（或在 设置 → 第三方插件 中点刷新），启用 "Wikilink to Zotero Word"
 
 ### 依赖安装
